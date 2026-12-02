@@ -14,6 +14,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import com.mojang.serialization.JsonOps;
+import net.minecraft.resources.RegistryOps;
 
 import java.util.List;
 
@@ -78,13 +80,19 @@ public final class PastureLootGenerator {
             return ItemStack.EMPTY;
         }
 
-        ItemStack stack = new ItemStack(item, count);
-        if (drop.getComponents() != null) {
-            DataComponentPatch.Builder builder = DataComponentPatch.builder();
-            drop.getComponents().forEach(builder::set);
-            stack.applyComponentsAndValidate(builder.build());
-        }
-        return stack;
+ItemStack stack = new ItemStack(item, count);
+
+if (drop.getComponents() != null && !drop.getComponents().isJsonNull()) {
+    DataComponentPatch.CODEC
+            .parse(
+                    RegistryOps.create(JsonOps.INSTANCE, world.registryAccess()),
+                    drop.getComponents()
+            )
+            .result()
+            .ifPresent(stack::applyComponentsAndValidate);
+}
+
+return stack;
     }
 
     private static int quantity(ServerLevel world, ItemDropEntry drop) {
